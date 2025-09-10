@@ -1,0 +1,113 @@
+---
+title: "Homework_4"
+format: html
+editor: visual
+---
+
+# Setup
+
+```{r}
+# Load saved R objects from the .rda file
+load("hw2_list.rda")
+
+# Preview the structure
+str(bp_list)
+```
+# Task 1: Control Flow Practice
+
+Assigning a blood pressure status based on post-treatment values:
+- optimal: ≤ 120
+- borderline: 120 < bp ≤ 130
+- high: > 130
+
+```{r}
+# Initialize empty 'status' columns
+for (i in seq_along(bp_list)) {
+  bp_list[[i]]$status <- character(nrow(bp_list[[i]]))
+}
+```
+
+Using `if/else` logic inside a `for` loop to assign statuses for the treatment group:
+
+```{r}
+# For treatment group
+for (i in 1:nrow(bp_list$treatment)) {
+  bp <- bp_list$treatment$post[i]
+  if (bp <= 120) {
+    bp_list$treatment$status[i] <- "optimal"
+  } else if (bp <= 130) {
+    bp_list$treatment$status[i] <- "borderline"
+  } else {
+    bp_list$treatment$status[i] <- "high"
+  }
+}
+```
+Same for the placebo group:
+
+```{r}
+# For placebo group
+for (i in 1:nrow(bp_list$placebo)) {
+  bp <- bp_list$placebo$post[i]
+  if (bp <= 120) {
+    bp_list$placebo$status[i] <- "optimal"
+  } else if (bp <= 130) {
+    bp_list$placebo$status[i] <- "borderline"
+  } else {
+    bp_list$placebo$status[i] <- "high"
+  }
+}
+```
+
+Quick preview of updated data:
+
+```{r}
+head(bp_list$treatment)
+head(bp_list$placebo)
+```
+# Task 2: Function Writing
+
+Writing a flexible function to summarize the `pre`, `post`, and `diff` columns of each data frame. This function will default to `"mean"` but can accept other summary stats like `"sd"`, `"var"`, `"min"`, or `"max"`.
+
+```{r}
+summarize_bp <- function(bp_list, stat = "mean") {
+  my_fun <- get(stat)
+  
+  treat <- bp_list$treatment
+  place <- bp_list$placebo
+  
+  stat_vals <- c(
+    my_fun(treat$pre),
+    my_fun(treat$post),
+    my_fun(treat$diff),
+    my_fun(place$pre),
+    my_fun(place$post),
+    my_fun(place$diff)
+  )
+  
+  stat_names <- paste0(stat, "_", c("treat_pre", "treat_post", "treat_diff",
+                                    "placebo_pre", "placebo_post", "placebo_diff"))
+  names(stat_vals) <- stat_names
+  
+  return(stat_vals)
+}
+```
+Now we apply it using different summary stats:
+
+```{r}
+# Default (mean)
+summarize_bp(bp_list)
+
+# Variance
+summarize_bp(bp_list, "var")
+
+# Standard deviation
+summarize_bp(bp_list, "sd")
+
+# Minimum
+summarize_bp(bp_list, "min")
+
+# Maximum
+summarize_bp(bp_list, "max")
+```
+
+---
